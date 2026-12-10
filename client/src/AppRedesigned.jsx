@@ -1,6 +1,9 @@
 /* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps, react-hooks/static-components */
 import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
+axios.defaults.baseURL = import.meta.env.PROD
+  ? "https://semcache.onrender.com"
+  : "";
 import AuthScreen from "./AuthScreen";
 import { getIdToken, observeAuthState, logout } from "./auth";
 import ReactMarkdown from "react-markdown";
@@ -718,7 +721,9 @@ function App() {
         }));
       } catch (err) {
         console.error(err);
-        setChatError("Response received, but conversation history could not be saved.");
+        setChatError(
+          "Response received, but conversation history could not be saved.",
+        );
       }
 
       fetchDashboardData();
@@ -1143,7 +1148,9 @@ function App() {
                     )
                   }
                   aria-label={
-                    theme === "light" ? "Switch to dark UI" : "Switch to light UI"
+                    theme === "light"
+                      ? "Switch to dark UI"
+                      : "Switch to light UI"
                   }
                   aria-pressed={theme === "dark"}
                   className="theme-switch inline-flex h-10 w-10 items-center justify-center border border-stone-400 bg-[#fdfcf9] text-stone-700 transition hover:border-stone-900 hover:text-stone-950"
@@ -1221,9 +1228,7 @@ function App() {
                       >
                         “{quote[0]}”
                       </blockquote>
-                      <p className="mt-5 text-sm text-stone-500">
-                        {quote[1]}
-                      </p>
+                      <p className="mt-5 text-sm text-stone-500">{quote[1]}</p>
                     </div>
                     <div
                       role="group"
@@ -1338,9 +1343,7 @@ function App() {
                       {sending && (
                         <div className="flex items-center gap-2 py-2 text-sm text-stone-500">
                           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#a94328]" />
-                          <p>
-                            Searching the cache
-                          </p>
+                          <p>Searching the cache</p>
                         </div>
                       )}
 
@@ -1397,7 +1400,6 @@ function App() {
                       </button>
                     </div>
                   </form>
-
                 </div>
               </div>
             </section>
