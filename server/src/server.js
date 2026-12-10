@@ -23,10 +23,43 @@ import {
 } from "./conversationStore.js";
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
+
+// CORS: allow the deployed frontend and local Vite development servers.
+// Set CLIENT_URL on Render to your exact Vercel origin (no trailing slash).
+const allowedOrigins = new Set([
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  ...(process.env.CLIENT_URL || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+]);
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+
+  if (origin && allowedOrigins.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  }
+
+  // CORS preflight requests must be answered before Firebase authentication.
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+
+  return next();
+});
 
 // Middleware
 app.use(express.json({ limit: "1mb" }));
+
+// Every API endpoint requires a valid Firebase ID token.
+// The health endpoint is outside /api and remains public for Render.
+app.use("/api", requireFirebaseUser);
 
 // Validation schemas
 const historySchema = z
@@ -74,15 +107,8 @@ const namespaceSchema = z.object({
     ),
 });
 
-function authenticateConversationQuery(req, res, next) {
-  if (req.body?.conversationId || req.body?.currentUserMessageId) {
-    return requireFirebaseUser(req, res, next);
-  }
-  return next();
-}
-
 // 1. Ask SemCache
-app.post("/api/cache/query", authenticateConversationQuery, async (req, res, next) => {
+app.post("/api/cache/query", async (req, res, next) => {
   try {
     const validation = querySchema.safeParse(req.body);
 
@@ -145,7 +171,7 @@ function parseConversationId(value) {
 
 // Account-owned conversation history. The user ID comes only from a verified
 // Firebase token; clients cannot choose another account's UID.
-app.get("/api/conversations", requireFirebaseUser, async (req, res, next) => {
+app.get("/api/conversations", async (req, res, next) => {
   try {
     const conversations = await listConversations(req.firebaseUser.uid);
     return res.status(200).json({ conversations });
@@ -154,7 +180,7 @@ app.get("/api/conversations", requireFirebaseUser, async (req, res, next) => {
   }
 });
 
-app.post("/api/conversations", requireFirebaseUser, async (req, res, next) => {
+app.post("/api/conversations", async (req, res, next) => {
   try {
     const conversation = await createStoredConversation(req.firebaseUser.uid);
     return res.status(201).json({ conversation });
@@ -165,7 +191,6 @@ app.post("/api/conversations", requireFirebaseUser, async (req, res, next) => {
 
 app.get(
   "/api/conversations/:id/messages",
-  requireFirebaseUser,
   async (req, res, next) => {
     try {
       const conversationId = parseConversationId(req.params.id);
@@ -191,7 +216,6 @@ app.get(
 
 app.post(
   "/api/conversations/:id/messages",
-  requireFirebaseUser,
   async (req, res, next) => {
     try {
       const conversationId = parseConversationId(req.params.id);

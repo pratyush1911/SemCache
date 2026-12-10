@@ -318,7 +318,10 @@ function App() {
 
   async function fetchNamespaces() {
     try {
-      const response = await axios.get("/api/namespaces");
+      const response = await axios.get(
+        "/api/namespaces",
+        await getAuthenticatedConfig(),
+      );
       const list = response.data.namespaces || [];
 
       setNamespaces(list);
@@ -366,9 +369,17 @@ function App() {
     try {
       setError("");
 
+      const authConfig = await getAuthenticatedConfig();
+
       const [analyticsResponse, trendResponse] = await Promise.all([
-        axios.get("/api/analytics/" + encodeURIComponent(namespace)),
-        axios.get("/api/analytics/" + encodeURIComponent(namespace) + "/trend"),
+        axios.get(
+          "/api/analytics/" + encodeURIComponent(namespace),
+          authConfig,
+        ),
+        axios.get(
+          "/api/analytics/" + encodeURIComponent(namespace) + "/trend",
+          authConfig,
+        ),
       ]);
 
       setAnalytics(analyticsResponse.data.analytics);
@@ -399,6 +410,7 @@ function App() {
 
       const response = await axios.get(
         "/api/cache/" + encodeURIComponent(namespace),
+        await getAuthenticatedConfig(),
       );
 
       setEntries(response.data.entries || []);
@@ -415,6 +427,7 @@ function App() {
     try {
       await axios.delete(
         "/api/cache/" + encodeURIComponent(namespace) + "/" + id,
+        await getAuthenticatedConfig(),
       );
 
       setEntries((current) =>
@@ -445,7 +458,11 @@ function App() {
       setError("");
       setSuccess("");
 
-      await axios.post("/api/namespaces", { namespace: name });
+      await axios.post(
+        "/api/namespaces",
+        { namespace: name },
+        await getAuthenticatedConfig(),
+      );
 
       setNewNamespace("");
       setShowCreateForm(false);
@@ -484,7 +501,10 @@ function App() {
       setError("");
       setSuccess("");
 
-      await axios.delete("/api/namespaces/" + encodeURIComponent(target));
+      await axios.delete(
+        "/api/namespaces/" + encodeURIComponent(target),
+        await getAuthenticatedConfig(),
+      );
 
       setAnalytics(null);
       setTrend([]);
