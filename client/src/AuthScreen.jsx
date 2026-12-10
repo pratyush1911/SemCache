@@ -103,11 +103,15 @@ export default function AuthScreen() {
     );
   }, [error]);
 
-  function runInAnimationContext(animation) {
-    const context = animationContextRef.current;
-    if (context) return context.add(animation)();
-    return animation();
+function runInAnimationContext(animation) {
+  const context = animationContextRef.current;
+
+  if (context) {
+    return context.add(animation);
   }
+
+  return animation();
+}
 
   async function handleSubmit(event) {
     event.preventDefault();
