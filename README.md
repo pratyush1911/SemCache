@@ -1,12 +1,15 @@
 SemCache
 Semantic caching infrastructure for LLM applications.
-
 SemCache helps reduce repeated LLM requests by recognizing when a new question is semantically similar to one that has already been answered. Instead of calling a language model again, it can return the stored answer from a PostgreSQL vector cache.
-
-Live demo: sem-cache-ten.vercel.app
+Live demo: sem-cache-ten.vercel.app  
 Repository: github.com/pratyush1911/SemCache
+---
 The problem
 Traditional caches usually depend on exact string matches. That is not very useful for natural-language applications because people can ask the same question in many different ways.
+For example:
+`What is BFS?`
+`Explain breadth-first search.`
+These prompts are worded differently, but they ask for the same information. SemCache converts prompts into vector embeddings, compares their semantic similarity, and reuses a suitable cached answer when the similarity score passes the configured threshold.
 
 For example:
 - What is BFS?
